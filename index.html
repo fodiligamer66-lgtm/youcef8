@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موسوعة فوديلي الذكية</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: white; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { width: 100%; max-width: 600px; background: #1e293b; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-top: 50px; text-align: center; border: 1px solid #334155; }
+        h1 { color: #38bdf8; margin-bottom: 20px; }
+        textarea { width: 100%; height: 120px; padding: 15px; border-radius: 12px; border: 2px solid #334155; background: #0f172a; color: white; font-size: 16px; margin-bottom: 15px; box-sizing: border-box; resize: none; outline: none; }
+        textarea:focus { border-color: #38bdf8; }
+        button { background: #38bdf8; color: #0f172a; padding: 15px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; width: 100%; font-size: 18px; transition: 0.3s; }
+        button:hover { background: #0ea5e9; }
+        #answer { margin-top: 30px; padding: 20px; background: #334155; border-radius: 12px; line-height: 1.8; text-align: right; display: none; border-right: 5px solid #38bdf8; white-space: pre-wrap; }
+        .error-box { color: #ff6b6b; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 موسوعة فوديلي العالمية</h1>
+        <textarea id="question" placeholder="اكتب سؤالك هنا..."></textarea>
+        <button id="sendBtn" onclick="askAI()">إجابة الذكاء الاصطناعي</button>
+        <div id="answer"></div>
+    </div>
+
+    <script>
+        async function askAI() {
+            // المفتاح الذي استخرجته من Google AI Studio
+            const API_KEY = "AIzaSyB1bmickK7xIoPZ_rw9NwC7DauF0jvUuiA"; 
+            const question = document.getElementById('question').value;
+            const answerDiv = document.getElementById('answer');
+            const btn = document.getElementById('sendBtn');
+
+            if (!question.trim()) return;
+
+            answerDiv.style.display = "block";
+            answerDiv.innerHTML = "جاري الاتصال بـ Google... انتظر قليلاً";
+            btn.disabled = true;
+
+            try {
+                // استخدام Gemini 1.5 Flash وهو الأسرع والأكثر توافقاً مع المفاتيح الجديدة
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: question }] }] })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    // إذا كان هناك خطأ في المفتاح سيظهر هنا بوضوح
+                    answerDiv.innerHTML = `<span class="error-box">خطأ من Google: ${data.error.message}</span>`;
+                } else if (data.candidates && data.candidates[0].content) {
+                    // نجاح العملية وعرض الإجابة
+                    answerDiv.innerHTML = data.candidates[0].content.parts[0].text;
+                } else {
+                    answerDiv.innerHTML = "أعتذر، لم أستطع الحصول على إجابة واضحة. حاول صياغة السؤال بشكل مختلف.";
+                }
+            } catch (error) {
+                answerDiv.innerHTML = `<span class="error-box">فشل الاتصال: تأكد من تشغيل الإنترنت ومن صحة المفتاح.</span>`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
